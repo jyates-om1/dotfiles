@@ -295,6 +295,27 @@ if [ -d "$CLAUDE_SKILLS_SRC" ] && [ -d "$HOME/.claude" ]; then
     done
 fi
 
+# 8b. Personal Claude docs — link repo-tracked claude/docs/** files into ~/.claude/docs (e.g. docs/agents/issue-tracker.md, read via ~/.claude/CLAUDE.md).
+CLAUDE_DOCS_SRC="$REPO_DIR/claude/docs"
+CLAUDE_DOCS_DST="$HOME/.claude/docs"
+if [ -d "$CLAUDE_DOCS_SRC" ] && [ -d "$HOME/.claude" ]; then
+    while IFS= read -r -d '' doc; do
+        rel="${doc#"$CLAUDE_DOCS_SRC"/}"
+        dst="$CLAUDE_DOCS_DST/$rel"
+        mkdir -p "$(dirname "$dst")"
+        if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$doc" ]; then
+            log "Claude doc $rel already linked"
+        elif [ -e "$dst" ] && [ ! -L "$dst" ]; then
+            warn "~/.claude/docs/$rel is a real file, not a symlink — leaving it alone"
+        else
+            rm -f "$dst"
+            ln -sfn "$doc" "$dst" \
+                && log "Linked Claude doc $rel -> $doc" \
+                || warn "could not link Claude doc $rel"
+        fi
+    done < <(find "$CLAUDE_DOCS_SRC" -type f -print0)
+fi
+
 # 9. Playwright MCP for Claude UI checks — register the MCP server and install the headless Chromium it pins, plus its system libraries. All of it lives under $HOME / apt, which a rebuild wipes.
 if command -v npx >/dev/null 2>&1; then
     # Use the MCP package's own playwright-core, so the browser revision matches what the server expects (playwright@latest can pin a different one).
