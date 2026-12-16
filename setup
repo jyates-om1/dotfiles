@@ -107,6 +107,17 @@ ln -sfn "$REPO_DIR/obt/container-env-config" "$HOME/.config/obt/container-env-co
 log "Symlinked ~/.config/obt/container-env-config"
 
 # ============================================================================
+# 3c. Personal om1 SDLC settings  (om1-build / om1-monitor read ~/.config/om1/sdlc.toml; e.g. build.pr_mode)
+# ============================================================================
+mkdir -p "$HOME/.config/om1"
+if [ -f "$HOME/.config/om1/sdlc.toml" ] && [ ! -L "$HOME/.config/om1/sdlc.toml" ]; then
+    mv "$HOME/.config/om1/sdlc.toml" "$HOME/.config/om1/sdlc.toml.backup"
+    log "Backed up existing om1 sdlc.toml"
+fi
+ln -sfn "$REPO_DIR/om1/sdlc.toml" "$HOME/.config/om1/sdlc.toml"
+log "Symlinked ~/.config/om1/sdlc.toml"
+
+# ============================================================================
 # 4. Make bash the default login shell  (the whole point of this repo)
 # ============================================================================
 TARGET_SHELL="/bin/bash"

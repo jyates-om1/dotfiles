@@ -1,0 +1,5 @@
+# Personal om1 SDLC settings (override schema defaults; a repo's .agents/sdlc.toml wins for shared keys).
+
+[build]
+# Open om1-build PRs as drafts so the automated review runs with me first.
+pr_mode = "draft"
