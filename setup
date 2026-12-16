@@ -327,6 +327,38 @@ if [ -d "$CLAUDE_DOCS_SRC" ] && [ -d "$HOME/.claude" ]; then
     done < <(find "$CLAUDE_DOCS_SRC" -type f -print0)
 fi
 
+# 8c. Private Claude config — clone/pull om1incubator/tucker-claude-config (private: internal examples) into /mnt/devdata/code and link its CLAUDE.md + docs/* into ~/.claude. Fails soft without GitHub auth.
+CLAUDE_CFG_REPO="https://github.com/om1incubator/tucker-claude-config.git"
+CLAUDE_CFG_DIR="/mnt/devdata/code/tucker-claude-config"
+if [ -d "$HOME/.claude" ]; then
+    if [ -d "$CLAUDE_CFG_DIR/.git" ]; then
+        git -C "$CLAUDE_CFG_DIR" pull -q --ff-only 2>/dev/null \
+            && log "Private Claude config up to date" \
+            || warn "could not pull $CLAUDE_CFG_DIR (offline, auth, or local changes) — using what's there"
+    elif git clone -q "$CLAUDE_CFG_REPO" "$CLAUDE_CFG_DIR" 2>/dev/null; then
+        log "Cloned private Claude config into $CLAUDE_CFG_DIR"
+    else
+        warn "could not clone $CLAUDE_CFG_REPO — run 'gh auth setup-git' and rerun setup (Claude runs without the voice until then)"
+    fi
+    if [ -f "$CLAUDE_CFG_DIR/CLAUDE.md" ]; then
+        link_claude_file() {  # $1=src $2=dst
+            if [ -L "$2" ] && [ "$(readlink "$2")" = "$1" ]; then
+                log "$2 already linked"
+            elif [ -e "$2" ] && [ ! -L "$2" ]; then
+                warn "$2 is a real file, not a symlink — leaving it alone (merge it into $1, remove it, rerun)"
+            else
+                mkdir -p "$(dirname "$2")"
+                rm -f "$2"
+                ln -sfn "$1" "$2" && log "Linked $2 -> $1" || warn "could not link $2"
+            fi
+        }
+        link_claude_file "$CLAUDE_CFG_DIR/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
+        while IFS= read -r -d '' doc; do
+            link_claude_file "$doc" "$HOME/.claude/docs/${doc#"$CLAUDE_CFG_DIR/docs/"}"
+        done < <(find "$CLAUDE_CFG_DIR/docs" -type f -print0 2>/dev/null)
+    fi
+fi
+
 # 9. Playwright MCP for Claude UI checks — register the MCP server and install the headless Chromium it pins, plus its system libraries. All of it lives under $HOME / apt, which a rebuild wipes.
 if command -v npx >/dev/null 2>&1; then
     # Use the MCP package's own playwright-core, so the browser revision matches what the server expects (playwright@latest can pin a different one).
