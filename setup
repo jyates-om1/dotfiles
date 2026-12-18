@@ -357,6 +357,18 @@ if [ -d "$HOME/.claude" ]; then
             link_claude_file "$doc" "$HOME/.claude/docs/${doc#"$CLAUDE_CFG_DIR/docs/"}"
         done < <(find "$CLAUDE_CFG_DIR/docs" -type f -print0 2>/dev/null)
     fi
+    # Mods from the private repo's plugin catalog (read straight from the folder; /reload-plugins picks up edits).
+    if [ -f "$CLAUDE_CFG_DIR/.claude-plugin/marketplace.json" ] && command -v claude >/dev/null 2>&1; then
+        claude plugin marketplace list 2>/dev/null | grep -q tucker-claude-config \
+            || claude plugin marketplace add "$CLAUDE_CFG_DIR" >/dev/null 2>&1 \
+            || warn "could not add the tucker-claude-config plugin catalog"
+        for mod in rocky-sounds; do
+            claude plugin list 2>/dev/null | grep -q "$mod@tucker-claude-config" \
+                && log "Claude mod $mod already installed" \
+                || { claude plugin install "$mod@tucker-claude-config" --scope user >/dev/null 2>&1 \
+                        && log "Installed Claude mod $mod" || warn "could not install Claude mod $mod"; }
+        done
+    fi
 fi
 
 # 9. Playwright MCP for Claude UI checks — register the MCP server and install the headless Chromium it pins, plus its system libraries. All of it lives under $HOME / apt, which a rebuild wipes.
